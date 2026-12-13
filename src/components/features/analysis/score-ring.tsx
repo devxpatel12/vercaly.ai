@@ -13,7 +13,8 @@ export const scoreLabel = (n: number) =>
   n >= 80 ? "Excellent" : n >= 60 ? "Good" : n >= 40 ? "Needs work" : "Weak";
 
 export function ScoreRing({ score, size = 132 }: { score: number; size?: number }) {
-  const stroke = 11;
+  const compact = size < 110; // too small for the "out of 100" caption
+  const stroke = compact ? 8 : 11;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
@@ -48,10 +49,16 @@ export function ScoreRing({ score, size = 132 }: { score: number; size?: number 
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn("text-4xl font-bold tabular-nums", scoreTone(score))}>
+        <span
+          className={cn(
+            "font-bold tabular-nums",
+            compact ? "text-2xl" : "text-4xl",
+            scoreTone(score),
+          )}
+        >
           {score}
         </span>
-        <span className="text-xs text-muted-foreground">out of 100</span>
+        {!compact && <span className="text-xs text-muted-foreground">out of 100</span>}
       </div>
     </div>
   );

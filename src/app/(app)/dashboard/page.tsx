@@ -7,6 +7,8 @@ import { Panel } from "@/components/shared/panel";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CommandBar } from "@/components/features/dashboard/command-bar";
 import { HeroBanner } from "@/components/features/dashboard/hero-banner";
+import { DashboardInsights } from "@/components/features/dashboard/dashboard-insights";
+import { SeekerStats } from "@/components/features/dashboard/seeker-stats";
 import { JobMatchesTable } from "@/components/features/dashboard/job-matches-table";
 import type { JobMatchRow } from "@/components/features/dashboard/job-match-row";
 import { RunMatchesButton } from "@/components/features/matches/run-matches-button";
@@ -16,6 +18,7 @@ import { RecruiterOverview } from "@/components/features/dashboard/recruiter-ove
 import { can, roleOf } from "@/lib/permissions";
 import { listJobsQuerySchema } from "@/lib/validations/job";
 import { requirePageUser } from "@/server/lib/auth";
+import { dashboardService } from "@/server/services/dashboard-service";
 import { jobService } from "@/server/services/job-service";
 import { matchService } from "@/server/services/match-service";
 
@@ -28,23 +31,24 @@ export default async function DashboardPage() {
 
   // Recruiters have no resume or matches: they get an overview of their postings instead.
   if (can(roleOf(user), "jobs:post")) {
-    const [postings, activeCount] = await Promise.all([
+    const [postings, summary] = await Promise.all([
       jobService.list(user._id, listJobsQuerySchema.parse({ mine: "1", pageSize: "5" })),
-      jobService.countActiveForOwner(user._id),
+      dashboardService.recruiter(user._id),
     ]);
     return (
       <>
         <PageTopbar firstName={firstName} subtitle="Manage your job openings." />
         <Panel>
-          <RecruiterOverview postings={postings} activeCount={activeCount} />
+          <RecruiterOverview postings={postings} summary={summary} />
         </Panel>
       </>
     );
   }
 
-  const [matches, openJobs] = await Promise.all([
+  const [matches, openJobs, summary] = await Promise.all([
     matchService.list(user._id, { saved: false, page: 1, pageSize: 50 }),
     jobService.countActive(),
+    dashboardService.seeker(user),
   ]);
 
   const rows: JobMatchRow[] = matches.items.map((m) => ({
@@ -69,6 +73,7 @@ export default async function DashboardPage() {
       <Panel>
         <CommandBar />
         <HeroBanner count={openJobs} />
+        <SeekerStats summary={summary} />
         {rows.length > 0 ? (
           <>
             <JobMatchesTable rows={rows} />
@@ -98,6 +103,7 @@ export default async function DashboardPage() {
             />
           </div>
         )}
+        <DashboardInsights summary={summary} />
       </Panel>
     </>
   );

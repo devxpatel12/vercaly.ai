@@ -235,4 +235,46 @@ describe("analysisService", () => {
     ]);
     expect(scores[resumeId]).toBeGreaterThan(0);
   });
+  it("latestForUser returns the newest analysis per resume, only for that user", async () => {
+    analyze.mockResolvedValue(aiOk);
+    const a = await seed("alice");
+    const b = await seed("bob");
+    const second = await Resume.create({
+      userId: a.user._id,
+      title: "second",
+      file: {
+        storageKey: "k2",
+        originalName: "b.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1,
+      },
+      text: RESUME_TEXT,
+      textHash: `h2-${Math.random()}`,
+      wordCount: 30,
+    });
+
+    // alice: an old failed run, then a newer completed one on resume 1; resume 2 never analyzed
+    await ResumeAnalysis.create({
+      resumeId: new Types.ObjectId(a.resumeId),
+      userId: a.user._id,
+      status: "failed",
+      model: "old",
+      promptVersion: "p",
+      scoringVersion: "s",
+      refunded: true,
+      createdAt: new Date("2026-01-01"),
+    } as never);
+    const run = await analysisService.start(a.user, a.resumeId);
+    await analysisService.run(a.user._id, run.analysis.id);
+    const bobRun = await analysisService.start(b.user, b.resumeId);
+    await analysisService.run(b.user._id, bobRun.analysis.id);
+
+    const latest = await analysisService.latestForUser(a.user._id);
+    expect(Object.keys(latest)).toEqual([a.resumeId]);
+    expect(latest[a.resumeId]).toMatchObject({
+      status: "completed",
+      id: run.analysis.id,
+    });
+    expect(latest[String(second._id)]).toBeUndefined();
+  });
 });

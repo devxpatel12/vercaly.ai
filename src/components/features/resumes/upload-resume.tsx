@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Loader2, UploadCloud } from "lucide-react";
@@ -13,9 +14,12 @@ const MAX_MB = MAX_RESUME_BYTES / 1024 / 1024;
 export function UploadResume({
   disabled,
   reason,
+  upgradeHref,
 }: {
   disabled?: boolean;
   reason?: string;
+  /** Shown next to the reason when the plan's resume limit is reached. */
+  upgradeHref?: string;
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,6 +89,14 @@ export function UploadResume({
         <p className="mt-1 text-sm text-muted-foreground">
           {disabled && reason ? reason : `PDF or DOCX, up to ${MAX_MB} MB`}
         </p>
+        {disabled && upgradeHref && (
+          <Link
+            href={upgradeHref}
+            className="mt-2 inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Upgrade to Pro →
+          </Link>
+        )}
       </div>
       <input
         ref={inputRef}

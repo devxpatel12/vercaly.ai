@@ -4,6 +4,7 @@ import { connectDB } from "@/server/db/connect";
 import { Job } from "@/server/db/models/job";
 import { JobMatch, type MatchAttrs, type MatchDoc } from "@/server/db/models/job-match";
 import type { JobDoc } from "@/server/db/models/job";
+import { STRONG_MATCH_SCORE } from "@/lib/constants";
 import type { MatchStatus } from "@/lib/types/match";
 
 const oid = (id: string) => (Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : null);
@@ -215,5 +216,142 @@ export const matchRepository = {
       { $count: "n" },
     ]);
     return r?.n ?? 0;
+  },
+  /** One-pass counts over the user's live matches (active job, not dismissed). */
+  async liveStats(userId: Types.ObjectId, resumeId: Types.ObjectId) {
+    await connectDB();
+    const [r] = await JobMatch.aggregate<{
+      total: number;
+      strong: number;
+      fresh: number;
+      saved: number;
+      average: number;
+      top: number;
+    }>([
+      { $match: { userId, resumeId, status: { $ne: "dismissed" } } },
+      {
+        $lookup: {
+          from: Job.collection.name,
+          localField: "jobId",
+          foreignField: "_id",
+          as: "job",
+        },
+      },
+      { $unwind: "$job" },
+      { $match: { "job.status": "active" } },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          strong: { $sum: { $cond: [{ $gte: ["$score", STRONG_MATCH_SCORE] }, 1, 0] } },
+          fresh: { $sum: { $cond: [{ $eq: ["$status", "new"] }, 1, 0] } },
+          saved: { $sum: { $cond: [{ $eq: ["$status", "saved"] }, 1, 0] } },
+          average: { $avg: "$score" },
+          top: { $max: "$score" },
+        },
+      },
+    ]);
+    return r ?? { total: 0, strong: 0, fresh: 0, saved: 0, average: null, top: null };
+  },
+
+  /** The jobs the user saved most recently (for the activity feed). */
+  async recentSaved(userId: Types.ObjectId, limit: number) {
+    await connectDB();
+    return JobMatch.aggregate<{
+      _id: Types.ObjectId;
+      jobId: Types.ObjectId;
+      updatedAt: Date;
+      title: string;
+      company: string;
+    }>([
+      { $match: { userId, status: "saved" } },
+      { $sort: { updatedAt: -1 } },
+      { $limit: limit },
+      {
+        $lookup: {
+          from: Job.collection.name,
+          localField: "jobId",
+          foreignField: "_id",
+          as: "job",
+        },
+      },
+      { $unwind: "$job" },
+      {
+        $project: {
+          jobId: 1,
+          updatedAt: 1,
+          title: "$job.title",
+          company: "$job.company",
+        },
+      },
+    ]);
+  },
+
+  /**
+   * Recruiter view: how much seeker interest the given postings attract. The caller must pass
+   * only job ids the recruiter owns. Returns counts only, never who the seekers are.
+   */
+  async interestForJobs(jobIds: Types.ObjectId[], limit: number) {
+    if (jobIds.length === 0) return { matches: 0, strong: 0, top: [] };
+    await connectDB();
+    const [r] = await JobMatch.aggregate<{
+      top: Array<{
+        _id: Types.ObjectId;
+        title: string;
+        company: string;
+        matches: number;
+        strong: number;
+      }>;
+      totals: Array<{ matches: number; strong: number }>;
+    }>([
+      { $match: { jobId: { $in: jobIds }, status: { $ne: "dismissed" } } },
+      {
+        $group: {
+          _id: "$jobId",
+          matches: { $sum: 1 },
+          strong: { $sum: { $cond: [{ $gte: ["$score", STRONG_MATCH_SCORE] }, 1, 0] } },
+        },
+      },
+      {
+        $lookup: {
+          from: Job.collection.name,
+          localField: "_id",
+          foreignField: "_id",
+          as: "job",
+        },
+      },
+      { $unwind: "$job" },
+      { $match: { "job.status": "active" } },
+      {
+        $facet: {
+          top: [
+            { $sort: { matches: -1, _id: 1 } },
+            { $limit: limit },
+            {
+              $project: {
+                matches: 1,
+                strong: 1,
+                title: "$job.title",
+                company: "$job.company",
+              },
+            },
+          ],
+          totals: [
+            {
+              $group: {
+                _id: null,
+                matches: { $sum: "$matches" },
+                strong: { $sum: "$strong" },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+    return {
+      matches: r?.totals[0]?.matches ?? 0,
+      strong: r?.totals[0]?.strong ?? 0,
+      top: r?.top ?? [],
+    };
   },
 };

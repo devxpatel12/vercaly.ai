@@ -63,6 +63,17 @@ export const analysisRepository = {
     );
   },
 
+  /** The newest analysis (any status) for each of the user's resumes, in one query. */
+  async latestPerResume(userId: Types.ObjectId) {
+    await connectDB();
+    return ResumeAnalysis.aggregate<AnalysisDoc>([
+      { $match: { userId } },
+      { $sort: { createdAt: -1 } },
+      { $group: { _id: "$resumeId", doc: { $first: "$$ROOT" } } },
+      { $replaceRoot: { newRoot: "$doc" } },
+    ]);
+  },
+
   async listForResume(userId: Types.ObjectId, resumeId: Types.ObjectId, limit = 10) {
     await connectDB();
     return (await ResumeAnalysis.find({ userId, resumeId }, { result: 0 })
@@ -109,6 +120,22 @@ export const analysisRepository = {
       ],
     );
     return Object.fromEntries(rows.map((r) => [String(r._id), r.overall]));
+  },
+
+  /** Newest completed analyses across all resumes (score only: no result payload). */
+  async recentCompleted(userId: Types.ObjectId, limit: number) {
+    await connectDB();
+    return (await ResumeAnalysis.find(
+      { userId, status: "completed" },
+      { resumeId: 1, "score.overall": 1, createdAt: 1 },
+    )
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean()) as unknown as Array<
+      Pick<AnalysisDoc, "_id" | "resumeId" | "createdAt"> & {
+        score?: { overall: number };
+      }
+    >;
   },
 
   async deleteAllForResume(userId: Types.ObjectId, resumeId: Types.ObjectId) {

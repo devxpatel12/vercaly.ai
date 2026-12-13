@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Download, Eye, FileText, MoreHorizontal, Star, Trash2 } from "lucide-react";
+import {
+  Download,
+  Eye,
+  FileText,
+  MoreHorizontal,
+  ScanSearch,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -60,9 +68,12 @@ export function ResumeList({
                   {r.title}
                 </Link>
                 {scores[r.id] !== undefined && (
-                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-primary">
+                  <Link
+                    href={`/analysis/${r.id}`}
+                    className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-primary hover:underline"
+                  >
                     Score {scores[r.id]}
-                  </span>
+                  </Link>
                 )}
                 {r.isPrimary && (
                   <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">
@@ -83,6 +94,9 @@ export function ResumeList({
                 <MoreHorizontal className="size-4" aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem render={<Link href={`/analysis/${r.id}`} />}>
+                  <ScanSearch aria-hidden /> AI analysis
+                </DropdownMenuItem>
                 <DropdownMenuItem render={<Link href={`/resumes/${r.id}`} />}>
                   <Eye aria-hidden /> View text
                 </DropdownMenuItem>

@@ -1,7 +1,7 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose, { Types } from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_RESUMES_PER_USER } from "@/lib/constants";
+import { RESUME_LIMIT } from "@/lib/constants";
 import { AppError } from "@/server/lib/errors";
 
 // In-memory storage stand-in (no network, no token).
@@ -99,7 +99,7 @@ describe("resumeService", () => {
         new File(["MZ not a resume"], "x.pdf", { type: "application/pdf" }),
       ),
     ).rejects.toBeInstanceOf(AppError);
-    for (let i = 2; i <= MAX_RESUMES_PER_USER; i++) {
+    for (let i = 2; i <= RESUME_LIMIT.free; i++) {
       await resumeService.upload(alice, pdfFile(`r${i}.pdf`, text(i)));
     }
     await expect(
@@ -109,6 +109,29 @@ describe("resumeService", () => {
     });
     // bob is unaffected by alice's cap
     await resumeService.upload(bob, pdfFile("b.pdf", text(1)));
+  });
+
+  it("caps free users at 3 resumes with an upgrade message; pro gets more room", async () => {
+    expect(RESUME_LIMIT.free).toBe(3);
+    for (let i = 1; i <= 3; i++) {
+      await resumeService.upload(alice, pdfFile(`f${i}.pdf`, text(i)), { plan: "free" });
+    }
+    await expect(
+      resumeService.upload(alice, pdfFile("f4.pdf", text(4)), { plan: "free" }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringMatching(/upgrade/i),
+    });
+    // No plan given → treated as free, never unlimited.
+    await expect(
+      resumeService.upload(alice, pdfFile("f5.pdf", text(5))),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    // Upgrading lifts the cap; existing resumes are kept.
+    const r = await resumeService.upload(alice, pdfFile("p4.pdf", text(4)), {
+      plan: "pro",
+    });
+    expect(r.title).toBe("p4");
+    expect(await Resume.countDocuments({ userId: alice })).toBe(4);
   });
 
   it("only one primary; deleting the primary promotes the latest remaining and removes the blob", async () => {

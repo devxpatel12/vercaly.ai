@@ -7,6 +7,7 @@ import {
 import type { UserDoc } from "@/server/db/models/user";
 import type { UpdateMeInput } from "@/lib/validations/profile";
 import { AppError } from "@/server/lib/errors";
+import { effectivePlan } from "@/lib/billing";
 import { roleOf, type Role } from "@/lib/permissions";
 import { jobService } from "@/server/services/job-service";
 import { resumeService } from "@/server/services/resume-service";
@@ -63,11 +64,19 @@ export function mapClerkFields(c: {
   };
 }
 
+/**
+ * Everything downstream reads `user.plan`, so expiry is applied once, here: an expired Pro user
+ * is Free from this point on without needing a background job to downgrade them.
+ */
+function withEffectivePlan(u: UserDoc): UserDoc {
+  return { ...u, plan: effectivePlan(u.plan, u.planExpiresAt) };
+}
+
 export const userService = {
   /** Return the local user, creating it from Clerk on first request. */
   async getOrProvision(clerkId: string): Promise<UserDoc> {
     const existing = await userRepository.findByClerkId(clerkId);
-    if (existing) return existing as UserDoc;
+    if (existing) return withEffectivePlan(existing as UserDoc);
 
     const clerkUser = await currentUser();
     if (!clerkUser || clerkUser.id !== clerkId) {
@@ -109,7 +118,7 @@ export const userService = {
     }
     const updated = await userRepository.updateByClerkId(clerkId, set);
     if (!updated) throw new AppError("NOT_FOUND", "User not found");
-    return updated as UserDoc;
+    return withEffectivePlan(updated as UserDoc);
   },
 
   /** Webhook sync: only touches users we already know; first request provisions the rest. */

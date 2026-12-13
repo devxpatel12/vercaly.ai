@@ -27,7 +27,7 @@ function ShellSkeleton() {
 async function RoleShell({ children }: { children: React.ReactNode }) {
   const { user } = await requirePageUser();
   return (
-    <AppShell role={roleOf(user)}>
+    <AppShell role={roleOf(user)} plan={user.plan === "pro" ? "pro" : "free"}>
       <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
     </AppShell>
   );

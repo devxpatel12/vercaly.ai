@@ -8,7 +8,15 @@ import { cn } from "@/lib/utils";
 import { AppSidebar } from "./app-sidebar";
 import { Logo } from "./logo";
 
-export function AppShell({ children, role }: { children: React.ReactNode; role: Role }) {
+export function AppShell({
+  children,
+  role,
+  plan,
+}: {
+  children: React.ReactNode;
+  role: Role;
+  plan: "free" | "pro";
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -33,6 +41,7 @@ export function AppShell({ children, role }: { children: React.ReactNode; role: 
       >
         <AppSidebar
           role={role}
+          plan={plan}
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed((c) => !c)}
           onNavigate={() => setMobileOpen(false)}

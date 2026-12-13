@@ -6,10 +6,10 @@ import { Panel } from "@/components/shared/panel";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ResumeList } from "@/components/features/resumes/resume-list";
 import { UploadResume } from "@/components/features/resumes/upload-resume";
-import { MAX_RESUMES_PER_USER } from "@/lib/constants";
+import { RESUME_LIMIT } from "@/lib/constants";
 import { requirePagePermission } from "@/server/lib/auth";
 import { analysisService } from "@/server/services/analysis-service";
-import { resumeService } from "@/server/services/resume-service";
+import { resumeLimitMessage, resumeService } from "@/server/services/resume-service";
 
 export const metadata: Metadata = { title: "My Resumes" };
 
@@ -20,18 +20,21 @@ export default async function ResumesPage() {
     user._id,
     resumes.map((r) => new Types.ObjectId(r.id)),
   );
-  const full = resumes.length >= MAX_RESUMES_PER_USER;
+  const plan = user.plan === "pro" ? "pro" : "free";
+  const limit = RESUME_LIMIT[plan];
+  const full = resumes.length >= limit;
 
   return (
     <>
       <PageTopbar
         title="My Resumes"
-        subtitle={`${resumes.length} of ${MAX_RESUMES_PER_USER} resumes stored`}
+        subtitle={`${resumes.length} of ${limit} resumes stored`}
       />
       <Panel className="space-y-5">
         <UploadResume
           disabled={full}
-          reason={`You've reached the limit of ${MAX_RESUMES_PER_USER} resumes. Delete one to upload another.`}
+          reason={resumeLimitMessage(plan)}
+          upgradeHref={plan === "free" ? "/upgrade" : undefined}
         />
         {resumes.length === 0 ? (
           <EmptyState

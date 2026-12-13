@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { ANALYSIS_QUOTA, MAX_RESUMES_PER_USER } from "@/lib/constants";
+import { PRO_PRICING, formatInr } from "@/lib/billing";
+import { ANALYSIS_QUOTA, RESUME_LIMIT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { SectionHeading } from "./features";
 
 const PLANS = [
   {
     name: "Free",
-    price: "$0",
+    price: "₹0",
+    suffix: " / month",
     note: "Everything you need to get started",
     features: [
       `${ANALYSIS_QUOTA.free} AI resume analyses per month`,
-      `Store up to ${MAX_RESUMES_PER_USER} resumes`,
+      `Store up to ${RESUME_LIMIT.free} resumes`,
       "Browse, search and post jobs",
       "PDF and DOCX support",
     ],
@@ -21,14 +23,16 @@ const PLANS = [
   },
   {
     name: "Pro",
-    price: "Coming soon",
-    note: "For serious job hunts",
+    price: formatInr(PRO_PRICING.monthly.amount),
+    suffix: " / month",
+    note: "For serious job hunts. One-time payment, no auto-renewal.",
     features: [
       `${ANALYSIS_QUOTA.pro} AI resume analyses per month`,
+      `Store up to ${RESUME_LIMIT.pro} resumes`,
       "AI job matching and skill-gap reports",
       "Everything in Free",
     ],
-    cta: null,
+    cta: { label: "Upgrade to Pro", href: "/upgrade" },
     highlight: false,
   },
 ] as const;
@@ -57,12 +61,9 @@ export function Pricing() {
             </div>
             <p className="mt-4 text-4xl font-bold tracking-tight">
               {p.price}
-              {p.price === "$0" && (
-                <span className="text-base font-medium text-muted-foreground">
-                  {" "}
-                  / month
-                </span>
-              )}
+              <span className="text-base font-medium text-muted-foreground">
+                {p.suffix}
+              </span>
             </p>
             <p className="mt-1 text-sm text-muted-foreground">{p.note}</p>
             <ul className="mt-6 flex-1 space-y-3">
@@ -73,24 +74,12 @@ export function Pricing() {
                 </li>
               ))}
             </ul>
-            {p.cta ? (
-              <Link
-                href={p.cta.href}
-                className={cn(buttonVariants({ size: "lg" }), "mt-8")}
-              >
-                {p.cta.label}
-              </Link>
-            ) : (
-              <span
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "mt-8 pointer-events-none opacity-60",
-                )}
-                aria-disabled="true"
-              >
-                Not available yet
-              </span>
-            )}
+            <Link
+              href={p.cta.href}
+              className={cn(buttonVariants({ size: "lg" }), "mt-8")}
+            >
+              {p.cta.label}
+            </Link>
           </div>
         ))}
       </div>

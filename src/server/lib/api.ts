@@ -1,5 +1,5 @@
 import "server-only";
-import { NextResponse } from "next/server";
+import { connection, NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
 import { AppError } from "./errors";
 
@@ -39,6 +39,10 @@ type Handler<C> = (req: Request, ctx: C) => Promise<Response | NextResponse>;
 /** Wraps a route handler so thrown errors become the standard error response. */
 export function route<C = unknown>(handler: Handler<C>): Handler<C> {
   return async (req, ctx) => {
+    // Every API route is per-request. Opting in here, *outside* the try/catch, lets Next see its
+    // "prerender is complete" signal (it must not be caught and logged as an error) and mark the
+    // route dynamic instead of trying to prerender it at build time.
+    await connection();
     try {
       return await handler(req, ctx);
     } catch (err) {

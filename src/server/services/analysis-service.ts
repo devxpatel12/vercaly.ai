@@ -161,6 +161,13 @@ export const analysisService = {
     return a ? toAnalysisDto(await reapIfStale(a)) : null;
   },
 
+  /** Latest analysis per resume id, for the AI Analysis overview. Stuck jobs are reaped. */
+  async latestForUser(userId: Types.ObjectId): Promise<Record<string, AnalysisDto>> {
+    const latest = await analysisRepository.latestPerResume(userId);
+    const settled = await Promise.all(latest.map(reapIfStale));
+    return Object.fromEntries(settled.map((a) => [String(a.resumeId), toAnalysisDto(a)]));
+  },
+
   async listForResume(userId: Types.ObjectId, resumeId: string): Promise<AnalysisDto[]> {
     const resume = await resumeRepository.findByIdForUser(userId, resumeId);
     if (!resume) throw notFound("Resume");

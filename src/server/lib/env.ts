@@ -12,6 +12,10 @@ const serverEnvSchema = z.object({
   OPENAI_API_KEY: z.string().min(1).optional(),
   /** Cheap default; swap via env when we decide on a model. */
   OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
+  /** Razorpay payments. Optional so the app runs without billing configured. */
+  RAZORPAY_KEY_ID: z.string().min(1).optional(),
+  RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
   OPENAI_EMBEDDING_MODEL: z.string().min(1).default("text-embedding-3-small"),
 });
 

@@ -10,6 +10,8 @@ const isProtectedPage = createRouteMatcher([
   "/jobs(.*)",
   "/matches(.*)",
   "/skill-gaps(.*)",
+  "/upgrade(.*)",
+  "/analysis(.*)",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

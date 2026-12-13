@@ -16,13 +16,14 @@ export type Plan = (typeof PLANS)[number];
 
 // Vercel serverless request bodies are capped at 4.5 MB, so stay under it.
 export const MAX_RESUME_BYTES = 4 * 1024 * 1024;
-export const MAX_RESUMES_PER_USER = 5;
+/** Stored resumes per plan. Free users must upgrade to keep more. */
+export const RESUME_LIMIT: Record<Plan, number> = { free: 3, pro: 20 };
 export const RESUME_MIN_TEXT_CHARS = 100;
 export const RESUME_MAX_TEXT_CHARS = 60_000;
 export const RESUME_MAX_PDF_PAGES = 15;
 
 // AI analysis
-export const ANALYSIS_QUOTA: Record<Plan, number> = { free: 5, pro: 100 };
+export const ANALYSIS_QUOTA: Record<Plan, number> = { free: 3, pro: 100 };
 /** An analysis stuck "processing" longer than this is considered failed. */
 export const ANALYSIS_STALE_MS = 5 * 60 * 1000;
 /** Max resume characters sent to the model (≈5k tokens). */
@@ -63,3 +64,9 @@ export const LEARNING_PLAN_QUOTA: Record<Plan, number> = { free: 10, pro: 100 };
 export const GAP_PLAN_SKILLS = 5;
 /** Gaps listed on the page. */
 export const GAP_LIST_LIMIT = 15;
+
+// Dashboard
+/** A match at or above this score counts as a "strong" match in dashboard stats. */
+export const STRONG_MATCH_SCORE = 70;
+/** Entries shown in the dashboard's recent-activity feed. */
+export const ACTIVITY_LIMIT = 6;

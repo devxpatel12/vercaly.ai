@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
-import { toast } from "sonner";
 import { ErrorState } from "@/components/shared/error-state";
 import { Button } from "@/components/ui/button";
 import type { AnalysisDto } from "@/lib/types/analysis";
 import { AnalysisResults } from "./analysis-results";
-
-const POLL_MS = 2000;
-const POLL_TIMEOUT_MS = 3 * 60 * 1000;
+import { useAnalysis } from "./use-analysis";
 
 export function AnalysisPanel({
   resumeId,
@@ -18,43 +14,7 @@ export function AnalysisPanel({
   resumeId: string;
   initial: AnalysisDto | null;
 }) {
-  const [analysis, setAnalysis] = useState<AnalysisDto | null>(initial);
-  const [starting, setStarting] = useState(false);
-  const analysisId = analysis?.id;
-  const processing = analysis?.status === "processing";
-
-  // Poll while an analysis is running; the server reaps stuck jobs, so this always converges.
-  useEffect(() => {
-    if (!analysisId || !processing) return;
-    const startedAt = Date.now();
-    const timer = setInterval(async () => {
-      if (Date.now() - startedAt > POLL_TIMEOUT_MS) return clearInterval(timer);
-      try {
-        const res = await fetch(`/api/v1/analyses/${analysisId}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const { data } = (await res.json()) as { data: AnalysisDto };
-        setAnalysis(data);
-      } catch {
-        /* transient network error: keep polling */
-      }
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [analysisId, processing]);
-
-  async function start() {
-    setStarting(true);
-    try {
-      const res = await fetch(`/api/v1/resumes/${resumeId}/analyses`, { method: "POST" });
-      const json = await res.json().catch(() => null);
-      if (!res.ok)
-        throw new Error(json?.error?.message ?? "Could not start the analysis.");
-      setAnalysis(json.data as AnalysisDto);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not start the analysis.");
-    } finally {
-      setStarting(false);
-    }
-  }
+  const { analysis, starting, processing, start } = useAnalysis(resumeId, initial);
 
   return (
     <section aria-labelledby="analysis-h" className="space-y-4">

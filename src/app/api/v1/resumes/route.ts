@@ -28,6 +28,6 @@ export const POST = route(async (req) => {
     typeof rawTitle === "string" && rawTitle ? rawTitle : undefined,
   );
 
-  const resume = await resumeService.upload(user._id, file, title);
+  const resume = await resumeService.upload(user._id, file, { title, plan: user.plan });
   return NextResponse.json({ data: resume }, { status: 201 });
 });

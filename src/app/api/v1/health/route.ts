@@ -10,7 +10,11 @@ export const GET = route(async () => {
       const conn = await connectDB();
       await conn.connection.db?.admin().ping();
       db = "up";
-    } catch {
+    } catch (err) {
+      console.error(
+        "health: database unreachable:",
+        err instanceof Error ? err.message : err,
+      );
       db = "down";
     }
   }

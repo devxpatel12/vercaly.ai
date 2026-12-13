@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { AppError } from "./errors";
+
+// `connection()` only works inside a Next request; stub it so the wrapper can run in isolation.
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<typeof import("next/server")>()),
+  connection: async () => {},
+}));
 import { parseBody, route } from "./api";
 
 const req = (body: string) => new Request("http://x.test/api", { method: "POST", body });

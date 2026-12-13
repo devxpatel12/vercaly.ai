@@ -28,6 +28,37 @@ export const userRepository = {
     );
   },
 
+  async findById(id: Types.ObjectId) {
+    await connectDB();
+    return User.findById(id).lean();
+  },
+
+  /**
+   * Add `days` of Pro. Stacks onto any remaining time (renewing early never loses days).
+   * One atomic pipeline update, so concurrent grants can't overwrite each other.
+   */
+  async grantPro(userId: Types.ObjectId, days: number) {
+    await connectDB();
+    return User.findOneAndUpdate(
+      { _id: userId },
+      [
+        {
+          $set: {
+            plan: "pro",
+            planExpiresAt: {
+              $dateAdd: {
+                startDate: { $max: ["$$NOW", { $ifNull: ["$planExpiresAt", "$$NOW"] }] },
+                unit: "day",
+                amount: days,
+              },
+            },
+          },
+        },
+      ],
+      { returnDocument: "after", lean: true, updatePipeline: true },
+    );
+  },
+
   async updateByClerkId(clerkId: string, set: Record<string, unknown>) {
     await connectDB();
     return User.findOneAndUpdate(

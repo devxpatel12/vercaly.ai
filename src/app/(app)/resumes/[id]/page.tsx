@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ScanSearch } from "lucide-react";
 import { PageTopbar } from "@/components/layout/page-topbar";
 import { Panel } from "@/components/shared/panel";
-import { AnalysisPanel } from "@/components/features/analysis/analysis-panel";
 import { ResumeDetailActions } from "@/components/features/resumes/resume-detail-actions";
 import { formatBytes, formatDate } from "@/lib/format";
 import { resumeIdParamSchema } from "@/lib/validations/resume";
@@ -48,7 +47,27 @@ export default async function ResumeDetailPage({ params }: PageProps<"/resumes/[
           title={resume.title}
           isPrimary={resume.isPrimary}
         />
-        <AnalysisPanel resumeId={resume.id} initial={analysis} />
+        <Link
+          href={`/analysis/${resume.id}`}
+          className="flex items-center gap-4 rounded-2xl border bg-accent/40 p-5 transition-colors hover:border-primary/40"
+        >
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-primary">
+            <ScanSearch className="size-5" aria-hidden />
+          </span>
+          <span className="flex-1">
+            <span className="block font-medium">
+              {analysis?.status === "completed" && analysis.score
+                ? `AI analysis: ${analysis.score.overall}/100`
+                : analysis?.status === "processing"
+                  ? "AI analysis in progress…"
+                  : "Analyze this resume with AI"}
+            </span>
+            <span className="block text-sm text-muted-foreground">
+              Score, strengths and a concrete improvement plan.
+            </span>
+          </span>
+          <span className="text-sm font-medium text-primary">Open →</span>
+        </Link>
         <section className="space-y-2">
           <h2 className="text-base font-medium">
             Extracted text{" "}

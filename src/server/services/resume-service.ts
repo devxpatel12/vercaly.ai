@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { Types } from "mongoose";
-import { MAX_RESUME_BYTES, MAX_RESUMES_PER_USER } from "@/lib/constants";
+import { MAX_RESUME_BYTES, RESUME_LIMIT, type Plan } from "@/lib/constants";
 import type { ResumeDetailDto, ResumeSummaryDto } from "@/lib/types/resume";
 import type { ResumeSummaryDoc } from "@/server/db/models/resume";
 import {
@@ -32,6 +32,14 @@ export function toResumeSummary(r: ResumeSummaryDoc): ResumeSummaryDto {
 }
 
 /** Strip path components and control characters; keep it short. */
+/** Shown when a user is at their stored-resume cap. */
+export function resumeLimitMessage(plan: Plan): string {
+  const limit = RESUME_LIMIT[plan];
+  return plan === "free"
+    ? `The Free plan includes ${limit} resumes. Delete one or upgrade your plan to upload more.`
+    : `You can store up to ${limit} resumes. Delete one to upload another.`;
+}
+
 export function sanitizeFileName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";
   const clean = base.replace(/[\u0000-\u001f\u007f"<>:|?*]/g, "").trim();
@@ -55,8 +63,9 @@ export const resumeService = {
   async upload(
     userId: Types.ObjectId,
     file: File,
-    title?: string,
+    opts: { title?: string; plan?: Plan } = {},
   ): Promise<ResumeSummaryDto> {
+    const { title, plan = "free" } = opts; // unknown plan → the stricter free limit
     if (file.size === 0) throw new AppError("VALIDATION_ERROR", "The file is empty.");
     if (file.size > MAX_RESUME_BYTES) {
       throw new AppError(
@@ -64,11 +73,9 @@ export const resumeService = {
         `File is too large. Maximum size is ${MAX_RESUME_BYTES / 1024 / 1024} MB.`,
       );
     }
-    if ((await resumeRepository.countForUser(userId)) >= MAX_RESUMES_PER_USER) {
-      throw new AppError(
-        "CONFLICT",
-        `You can store up to ${MAX_RESUMES_PER_USER} resumes. Delete one to upload another.`,
-      );
+    const limit = RESUME_LIMIT[plan];
+    if ((await resumeRepository.countForUser(userId)) >= limit) {
+      throw new AppError("CONFLICT", resumeLimitMessage(plan));
     }
 
     const bytes = new Uint8Array(await file.arrayBuffer());

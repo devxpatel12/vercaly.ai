@@ -7,7 +7,7 @@ import {
   Target,
   type LucideIcon,
 } from "lucide-react";
-import { ANALYSIS_QUOTA, MAX_RESUMES_PER_USER } from "@/lib/constants";
+import { ANALYSIS_QUOTA, RESUME_LIMIT } from "@/lib/constants";
 
 type Feature = { icon: LucideIcon; title: string; body: string; soon?: boolean };
 
@@ -42,7 +42,7 @@ const FEATURES: Feature[] = [
   {
     icon: Lock,
     title: "Private by default",
-    body: `Your files are stored privately and only you can open them. Keep up to ${MAX_RESUMES_PER_USER} resumes and delete your data any time.`,
+    body: `Your files are stored privately and only you can open them. Keep up to ${RESUME_LIMIT.free} resumes on the free plan and delete your data any time.`,
   },
 ];
 

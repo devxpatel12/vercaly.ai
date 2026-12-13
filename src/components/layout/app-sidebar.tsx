@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SignOutButton } from "@clerk/nextjs";
-import { toast } from "sonner";
 import {
   Bookmark,
   BriefcaseBusiness,
@@ -105,7 +104,7 @@ const GENERAL: NavItem[] = [
       {
         label: "AI Analysis",
         icon: ScanSearch,
-        href: "/resumes",
+        href: "/analysis",
         permission: "analysis:run",
       },
     ],
@@ -113,7 +112,12 @@ const GENERAL: NavItem[] = [
 ];
 
 const SUPPORT: NavItem[] = [
-  { label: "Pricing Plan", icon: CircleDollarSign, soon: true },
+  {
+    label: "Pricing Plan",
+    icon: CircleDollarSign,
+    href: "/upgrade",
+    permission: "resumes:manage",
+  },
   { label: "Settings", icon: Settings, href: "/settings" },
 ];
 
@@ -122,6 +126,7 @@ type Props = {
   onToggleCollapsed: () => void;
   onNavigate: () => void;
   role: Role;
+  plan: "free" | "pro";
 };
 
 /** Keep only what the role may use; drop groups left empty. */
@@ -134,7 +139,13 @@ function visibleFor(role: Role, items: NavItem[]): NavItem[] {
   });
 }
 
-export function AppSidebar({ collapsed, onToggleCollapsed, onNavigate, role }: Props) {
+export function AppSidebar({
+  collapsed,
+  onToggleCollapsed,
+  onNavigate,
+  role,
+  plan,
+}: Props) {
   const general = visibleFor(role, GENERAL);
   const pathname = usePathname();
   const [open, setOpen] = useState<Record<string, boolean>>({
@@ -279,22 +290,26 @@ export function AppSidebar({ collapsed, onToggleCollapsed, onNavigate, role }: P
         </div>
       </nav>
 
-      {!collapsed && (
+      {!collapsed && can(role, "resumes:manage") && (
         <div className="rounded-xl border bg-card p-4 shadow-xs">
           <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Sparkles className="size-5" aria-hidden />
           </span>
-          <p className="font-semibold">Premium Account!</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Upgrade to a premium account that unlocks more features.
+          <p className="font-semibold">
+            {plan === "pro" ? "You're on Pro" : "Premium Account!"}
           </p>
-          <button
-            type="button"
-            onClick={() => toast.info("Paid plans are coming soon.")}
-            className="mt-4 h-10 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
+          <p className="mt-1 text-sm text-muted-foreground">
+            {plan === "pro"
+              ? "Higher limits are unlocked. Add more time any time."
+              : "Upgrade to a premium account that unlocks more features."}
+          </p>
+          <Link
+            href="/upgrade"
+            onClick={onNavigate}
+            className="mt-4 flex h-10 w-full items-center justify-center rounded-lg bg-primary text-sm font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90"
           >
-            Upgrade
-          </button>
+            {plan === "pro" ? "Manage plan" : "Upgrade"}
+          </Link>
         </div>
       )}
 

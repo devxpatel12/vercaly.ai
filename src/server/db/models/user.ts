@@ -19,6 +19,8 @@ const userSchema = new Schema(
     },
     role: { type: String, enum: ROLES, default: DEFAULT_ROLE },
     plan: { type: String, enum: PLANS, default: "free" },
+    /** Pro is active only until this moment (see effectivePlan). */
+    planExpiresAt: { type: Date },
     usage: {
       analysesThisMonth: { type: Number, default: 0 },
       matchRunsThisMonth: { type: Number, default: 0 },
