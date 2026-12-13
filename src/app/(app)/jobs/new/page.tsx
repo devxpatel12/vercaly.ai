@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { PageTopbar } from "@/components/layout/page-topbar";
 import { Panel } from "@/components/shared/panel";
 import { JobForm } from "@/components/features/jobs/job-form";
+import { requirePagePermission } from "@/server/lib/auth";
 
 export const metadata: Metadata = { title: "Post a job" };
 
-export default function NewJobPage() {
+export default async function NewJobPage() {
+  await requirePagePermission("jobs:post");
   return (
     <>
       <PageTopbar

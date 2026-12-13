@@ -9,7 +9,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { JOB_TYPE_LABELS, WORK_MODE_LABELS } from "@/lib/constants";
 import { formatSalary, timeAgo } from "@/lib/format";
 import { jobIdParamSchema } from "@/lib/validations/job";
-import { requireUser } from "@/server/lib/auth";
+import { can, roleOf } from "@/lib/permissions";
+import { requirePageUser } from "@/server/lib/auth";
 import { AppError } from "@/server/lib/errors";
 import { jobService } from "@/server/services/job-service";
 import { matchService } from "@/server/services/match-service";
@@ -22,7 +23,7 @@ const chip = "rounded-lg bg-secondary px-2.5 py-1 text-sm font-medium";
 export default async function JobDetailPage({ params }: PageProps<"/jobs/[id]">) {
   const parsed = jobIdParamSchema.safeParse(await params);
   if (!parsed.success) notFound();
-  const { user } = await requireUser();
+  const { user } = await requirePageUser();
 
   let job;
   try {
@@ -32,7 +33,9 @@ export default async function JobDetailPage({ params }: PageProps<"/jobs/[id]">)
     throw err;
   }
 
-  const fit = await matchService.forJob(user._id, parsed.data.id);
+  const fit = can(roleOf(user), "matches:view")
+    ? await matchService.forJob(user._id, parsed.data.id)
+    : null;
 
   return (
     <>

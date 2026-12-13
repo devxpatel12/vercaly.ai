@@ -9,7 +9,7 @@ import { ResumeDetailActions } from "@/components/features/resumes/resume-detail
 import { formatBytes, formatDate } from "@/lib/format";
 import { resumeIdParamSchema } from "@/lib/validations/resume";
 import { AppError } from "@/server/lib/errors";
-import { requireUser } from "@/server/lib/auth";
+import { requirePagePermission } from "@/server/lib/auth";
 import { analysisService } from "@/server/services/analysis-service";
 import { resumeService } from "@/server/services/resume-service";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Resume" };
 export default async function ResumeDetailPage({ params }: PageProps<"/resumes/[id]">) {
   const parsed = resumeIdParamSchema.safeParse(await params);
   if (!parsed.success) notFound();
-  const { user } = await requireUser();
+  const { user } = await requirePagePermission("resumes:manage");
 
   let resume;
   try {

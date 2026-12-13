@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { PageTopbar } from "@/components/layout/page-topbar";
 import { Panel } from "@/components/shared/panel";
 import { ProfileForm } from "@/components/features/profile/profile-form";
-import { requireUser } from "@/server/lib/auth";
+import { requirePageUser } from "@/server/lib/auth";
 import { toUserDto } from "@/server/services/user-service";
 
 export const metadata: Metadata = { title: "Welcome" };
 
 export default async function OnboardingPage() {
-  const { user } = await requireUser();
+  const { user } = await requirePageUser();
   if (user.onboardingCompleted) redirect("/dashboard");
   const dto = toUserDto(user);
   return (

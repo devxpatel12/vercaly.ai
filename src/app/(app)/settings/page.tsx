@@ -4,13 +4,13 @@ import { Panel } from "@/components/shared/panel";
 import { Separator } from "@/components/ui/separator";
 import { ProfileForm } from "@/components/features/profile/profile-form";
 import { DeleteAccount } from "@/components/features/profile/delete-account";
-import { requireUser } from "@/server/lib/auth";
+import { requirePageUser } from "@/server/lib/auth";
 import { toUserDto } from "@/server/services/user-service";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const { user } = await requireUser();
+  const { user } = await requirePageUser();
   const dto = toUserDto(user);
   return (
     <>

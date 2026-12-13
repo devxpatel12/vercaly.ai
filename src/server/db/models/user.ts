@@ -1,6 +1,7 @@
 import "server-only";
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 import { EXPERIENCE_LEVELS, JOB_TYPES, PLANS } from "@/lib/constants";
+import { DEFAULT_ROLE, ROLES } from "@/lib/permissions";
 
 const userSchema = new Schema(
   {
@@ -16,6 +17,7 @@ const userSchema = new Schema(
       desiredJobTypes: { type: [String], enum: JOB_TYPES, default: [] },
       skills: { type: [String], default: [] },
     },
+    role: { type: String, enum: ROLES, default: DEFAULT_ROLE },
     plan: { type: String, enum: PLANS, default: "free" },
     usage: {
       analysesThisMonth: { type: Number, default: 0 },

@@ -15,6 +15,9 @@ import {
   Minus,
   PanelLeft,
   Plus,
+  PlusCircle,
+  ClipboardList,
+  LayoutDashboard,
   ScanSearch,
   Search,
   Settings,
@@ -22,6 +25,7 @@ import {
   Target,
   type LucideIcon,
 } from "lucide-react";
+import { can, ROLE_LABELS, type Permission, type Role } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { Logo, LogoMark } from "./logo";
 
@@ -31,6 +35,10 @@ type NavItem = {
   href?: string;
   /** Route not built yet: rendered disabled. */
   soon?: boolean;
+  /** Hidden unless the user's role has this permission. */
+  permission?: Permission;
+  /** Override the default prefix match (e.g. so /jobs doesn't light up on /jobs/new). */
+  activeWhen?: (pathname: string) => boolean;
   children?: NavItem[];
 };
 
@@ -39,19 +47,67 @@ const GENERAL: NavItem[] = [
     label: "Dashboard",
     icon: Home,
     children: [
-      { label: "Job Feed", icon: BriefcaseBusiness, href: "/dashboard" },
-      { label: "Browse Jobs", icon: Search, href: "/jobs" },
-      { label: "My Matches", icon: Sparkles, href: "/matches" },
-      { label: "Saved Jobs", icon: Bookmark, href: "/matches?saved=1" },
-      { label: "Skill Gaps", icon: Target, href: "/skill-gaps" },
+      {
+        label: "Job Feed",
+        icon: BriefcaseBusiness,
+        href: "/dashboard",
+        permission: "matches:view",
+      },
+      {
+        label: "Overview",
+        icon: LayoutDashboard,
+        href: "/dashboard",
+        permission: "jobs:post",
+      },
+      {
+        label: "Browse Jobs",
+        icon: Search,
+        href: "/jobs",
+        permission: "jobs:browse",
+        activeWhen: (p) =>
+          p === "/jobs" || (p.startsWith("/jobs/") && !p.startsWith("/jobs/new")),
+      },
+      {
+        label: "My Matches",
+        icon: Sparkles,
+        href: "/matches",
+        permission: "matches:view",
+      },
+      {
+        label: "Saved Jobs",
+        icon: Bookmark,
+        href: "/matches?saved=1",
+        permission: "matches:view",
+      },
+      {
+        label: "Skill Gaps",
+        icon: Target,
+        href: "/skill-gaps",
+        permission: "skill-gaps:view",
+      },
+    ],
+  },
+  {
+    label: "Hiring",
+    icon: ClipboardList,
+    permission: "jobs:post",
+    children: [
+      { label: "My Postings", icon: ClipboardList, href: "/jobs?mine=1" },
+      { label: "Post a Job", icon: PlusCircle, href: "/jobs/new" },
     ],
   },
   {
     label: "Resumes",
     icon: FileText,
+    permission: "resumes:manage",
     children: [
       { label: "My Resumes", icon: FileText, href: "/resumes" },
-      { label: "AI Analysis", icon: ScanSearch, href: "/resumes" },
+      {
+        label: "AI Analysis",
+        icon: ScanSearch,
+        href: "/resumes",
+        permission: "analysis:run",
+      },
     ],
   },
 ];
@@ -65,14 +121,31 @@ type Props = {
   collapsed: boolean;
   onToggleCollapsed: () => void;
   onNavigate: () => void;
+  role: Role;
 };
 
-export function AppSidebar({ collapsed, onToggleCollapsed, onNavigate }: Props) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState<Record<string, boolean>>({ Dashboard: true });
+/** Keep only what the role may use; drop groups left empty. */
+function visibleFor(role: Role, items: NavItem[]): NavItem[] {
+  return items.flatMap((item) => {
+    if (item.permission && !can(role, item.permission)) return [];
+    if (!item.children) return [item];
+    const children = visibleFor(role, item.children);
+    return children.length ? [{ ...item, children }] : [];
+  });
+}
 
-  const isActive = (href?: string) =>
-    !!href && (pathname === href || pathname.startsWith(`${href}/`));
+export function AppSidebar({ collapsed, onToggleCollapsed, onNavigate, role }: Props) {
+  const general = visibleFor(role, GENERAL);
+  const pathname = usePathname();
+  const [open, setOpen] = useState<Record<string, boolean>>({
+    Dashboard: true,
+    Hiring: true,
+  });
+
+  const isActive = (item: NavItem) =>
+    item.activeWhen
+      ? item.activeWhen(pathname)
+      : !!item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`));
 
   function row(item: NavItem, nested = false) {
     const Icon = item.icon;
@@ -143,7 +216,7 @@ export function AppSidebar({ collapsed, onToggleCollapsed, onNavigate }: Props) 
       );
     }
 
-    const active = isActive(item.href);
+    const active = isActive(item);
     return (
       <li key={item.label}>
         <Link
@@ -191,10 +264,10 @@ export function AppSidebar({ collapsed, onToggleCollapsed, onNavigate }: Props) 
         <div>
           {!collapsed && (
             <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              General menu
+              {ROLE_LABELS[role]} menu
             </p>
           )}
-          <ul className="space-y-1">{GENERAL.map((i) => row(i))}</ul>
+          <ul className="space-y-1">{general.map((i) => row(i))}</ul>
         </div>
         <div>
           {!collapsed && (

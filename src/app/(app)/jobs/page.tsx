@@ -9,7 +9,8 @@ import { JobFilters } from "@/components/features/jobs/job-filters";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { listJobsQuerySchema, type ListJobsQuery } from "@/lib/validations/job";
-import { requireUser } from "@/server/lib/auth";
+import { can, roleOf } from "@/lib/permissions";
+import { requirePageUser } from "@/server/lib/auth";
 import { jobService } from "@/server/services/job-service";
 
 export const metadata: Metadata = { title: "Jobs" };
@@ -36,7 +37,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   // Bad/hand-edited URLs fall back to defaults instead of erroring.
   const query = listJobsQuerySchema.safeParse(raw).data ?? listJobsQuerySchema.parse({});
 
-  const { user } = await requireUser();
+  const { user } = await requirePageUser();
+  const canPost = can(roleOf(user), "jobs:post");
+  if (query.mine && !canPost) query.mine = false;
   const list = await jobService.list(user._id, query);
   const filtered = !!(
     query.q ||
@@ -61,27 +64,32 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
         subtitle={`${list.total} ${query.mine ? "posting" : "job"}${list.total === 1 ? "" : "s"}${filtered ? " match your filters" : ""}`}
       />
       <Panel className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Job lists" className="flex gap-1 rounded-xl bg-secondary p-1">
-            <Link
-              href="/jobs"
-              className={tab(!query.mine)}
-              aria-current={!query.mine ? "page" : undefined}
+        {canPost && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <nav
+              aria-label="Job lists"
+              className="flex gap-1 rounded-xl bg-secondary p-1"
             >
-              All jobs
+              <Link
+                href="/jobs"
+                className={tab(!query.mine)}
+                aria-current={!query.mine ? "page" : undefined}
+              >
+                All jobs
+              </Link>
+              <Link
+                href="/jobs?mine=1"
+                className={tab(query.mine)}
+                aria-current={query.mine ? "page" : undefined}
+              >
+                My postings
+              </Link>
+            </nav>
+            <Link href="/jobs/new" className={buttonVariants()}>
+              <Plus aria-hidden /> Post a job
             </Link>
-            <Link
-              href="/jobs?mine=1"
-              className={tab(query.mine)}
-              aria-current={query.mine ? "page" : undefined}
-            >
-              My postings
-            </Link>
-          </nav>
-          <Link href="/jobs/new" className={buttonVariants()}>
-            <Plus aria-hidden /> Post a job
-          </Link>
-        </div>
+          </div>
+        )}
 
         <JobFilters query={query} />
 

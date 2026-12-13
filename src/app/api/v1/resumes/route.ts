@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
 import { route } from "@/server/lib/api";
 import { AppError } from "@/server/lib/errors";
-import { requireUser } from "@/server/lib/auth";
+import { requirePermission } from "@/server/lib/auth";
 import { uploadTitleSchema } from "@/lib/validations/resume";
 import { resumeService } from "@/server/services/resume-service";
 
 export const GET = route(async () => {
-  const { user } = await requireUser();
+  const { user } = await requirePermission("resumes:manage");
   return NextResponse.json({ data: await resumeService.list(user._id) });
 });
 
 /** multipart/form-data: `file` (PDF/DOCX), optional `title`. */
 export const POST = route(async (req) => {
-  const { user } = await requireUser();
+  const { user } = await requirePermission("resumes:manage");
 
   let form: FormData;
   try {

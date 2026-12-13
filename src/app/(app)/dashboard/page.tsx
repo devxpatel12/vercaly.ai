@@ -12,16 +12,35 @@ import type { JobMatchRow } from "@/components/features/dashboard/job-match-row"
 import { RunMatchesButton } from "@/components/features/matches/run-matches-button";
 import { buttonVariants } from "@/components/ui/button";
 import { timeAgoDays } from "@/lib/format";
-import { requireUser } from "@/server/lib/auth";
+import { RecruiterOverview } from "@/components/features/dashboard/recruiter-overview";
+import { can, roleOf } from "@/lib/permissions";
+import { listJobsQuerySchema } from "@/lib/validations/job";
+import { requirePageUser } from "@/server/lib/auth";
 import { jobService } from "@/server/services/job-service";
 import { matchService } from "@/server/services/match-service";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage() {
-  const { user } = await requireUser();
+  const { user } = await requirePageUser();
   if (!user.onboardingCompleted) redirect("/onboarding");
   const firstName = user.name?.split(" ")[0];
+
+  // Recruiters have no resume or matches: they get an overview of their postings instead.
+  if (can(roleOf(user), "jobs:post")) {
+    const [postings, activeCount] = await Promise.all([
+      jobService.list(user._id, listJobsQuerySchema.parse({ mine: "1", pageSize: "5" })),
+      jobService.countActiveForOwner(user._id),
+    ]);
+    return (
+      <>
+        <PageTopbar firstName={firstName} subtitle="Manage your job openings." />
+        <Panel>
+          <RecruiterOverview postings={postings} activeCount={activeCount} />
+        </Panel>
+      </>
+    );
+  }
 
   const [matches, openJobs] = await Promise.all([
     matchService.list(user._id, { saved: false, page: 1, pageSize: 50 }),

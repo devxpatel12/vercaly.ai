@@ -19,4 +19,8 @@ describe("updateMeSchema", () => {
       completeOnboarding: true,
     });
   });
+  it("accepts only known roles", () => {
+    expect(updateMeSchema.parse({ role: "recruiter" })).toEqual({ role: "recruiter" });
+    expect(() => updateMeSchema.parse({ role: "admin" })).toThrow();
+  });
 });

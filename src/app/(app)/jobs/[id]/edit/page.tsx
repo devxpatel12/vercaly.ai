@@ -4,7 +4,7 @@ import { PageTopbar } from "@/components/layout/page-topbar";
 import { Panel } from "@/components/shared/panel";
 import { JobForm } from "@/components/features/jobs/job-form";
 import { jobIdParamSchema } from "@/lib/validations/job";
-import { requireUser } from "@/server/lib/auth";
+import { requirePagePermission } from "@/server/lib/auth";
 import { AppError } from "@/server/lib/errors";
 import { jobService } from "@/server/services/job-service";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Edit job" };
 export default async function EditJobPage({ params }: PageProps<"/jobs/[id]/edit">) {
   const parsed = jobIdParamSchema.safeParse(await params);
   if (!parsed.success) notFound();
-  const { user } = await requireUser();
+  const { user } = await requirePagePermission("jobs:post");
 
   let job;
   try {

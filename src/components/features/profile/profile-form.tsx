@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -25,10 +25,13 @@ import {
   type JobType,
 } from "@/lib/constants";
 import { joinList, splitList } from "@/lib/list";
+import { ROLES, ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import type { UserDto } from "@/server/services/user-service";
 
 // Form state uses strings for list fields; they are split before sending.
 const formSchema = z.object({
+  role: z.enum(ROLES),
   name: z.string().trim().min(1, "Name is required").max(100),
   headline: z.string().trim().max(120, "Max 120 characters"),
   location: z.string().trim().max(100),
@@ -40,7 +43,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 type Props = {
-  user: Pick<UserDto, "name" | "profile">;
+  user: Pick<UserDto, "name" | "profile" | "role">;
   /** Onboarding marks the profile complete and continues to the dashboard. */
   mode: "onboarding" | "settings";
 };
@@ -56,6 +59,7 @@ export function ProfileForm({ user, mode }: Props) {
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      role: user.role,
       name: user.name,
       headline: user.profile.headline,
       location: user.profile.location,
@@ -65,6 +69,8 @@ export function ProfileForm({ user, mode }: Props) {
       desiredJobTypes: user.profile.desiredJobTypes as JobType[],
     },
   });
+
+  const role = useWatch({ control, name: "role" });
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
@@ -95,6 +101,49 @@ export function ProfileForm({ user, mode }: Props) {
     <form onSubmit={handleSubmit(onSubmit)} className="max-w-xl space-y-5" noValidate>
       {serverError && <ErrorState title="Save failed" message={serverError} />}
 
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">I am a…</legend>
+        <Controller
+          control={control}
+          name="role"
+          render={({ field }) => (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {ROLES.map((r) => (
+                <label
+                  key={r}
+                  className={cn(
+                    "flex cursor-pointer flex-col gap-1 rounded-xl border bg-card p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                    field.value === r
+                      ? "border-primary bg-brand-soft/50"
+                      : "hover:border-primary/40",
+                  )}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <input
+                      type="radio"
+                      name={field.name}
+                      value={r}
+                      checked={field.value === r}
+                      onChange={() => field.onChange(r)}
+                      className="size-4 accent-primary"
+                    />
+                    {ROLE_LABELS[r]}
+                  </span>
+                  <span className="pl-6 text-sm text-muted-foreground">
+                    {ROLE_DESCRIPTIONS[r]}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        />
+        {mode === "settings" && (
+          <p className="text-xs text-muted-foreground">
+            Changing this changes the menu and tools you see. Your data is kept.
+          </p>
+        )}
+      </fieldset>
+
       <Field label="Full name" id="name" error={errors.name?.message}>
         <Input
           id="name"
@@ -108,7 +157,11 @@ export function ProfileForm({ user, mode }: Props) {
         label="Headline"
         id="headline"
         error={errors.headline?.message}
-        hint="e.g. CS student seeking a backend internship"
+        hint={
+          role === "recruiter"
+            ? "e.g. Talent Acquisition at Acme"
+            : "e.g. CS student seeking a backend internship"
+        }
       >
         <Input id="headline" {...register("headline")} />
       </Field>
@@ -117,80 +170,87 @@ export function ProfileForm({ user, mode }: Props) {
         <Input id="location" autoComplete="address-level2" {...register("location")} />
       </Field>
 
-      <Field label="Experience level" id="experienceLevel">
-        <Controller
-          control={control}
-          name="experienceLevel"
-          render={({ field }) => (
-            <Select
-              value={field.value}
-              onValueChange={(v) => v && field.onChange(v)}
-              items={EXPERIENCE_LEVELS.map((v) => ({
-                value: v,
-                label: EXPERIENCE_LABELS[v],
-              }))}
-            >
-              <SelectTrigger id="experienceLevel" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {EXPERIENCE_LEVELS.map((v) => (
-                  <SelectItem key={v} value={v}>
-                    {EXPERIENCE_LABELS[v]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-      </Field>
+      {role === "job_seeker" && (
+        <>
+          <Field label="Experience level" id="experienceLevel">
+            <Controller
+              control={control}
+              name="experienceLevel"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(v) => v && field.onChange(v)}
+                  items={EXPERIENCE_LEVELS.map((v) => ({
+                    value: v,
+                    label: EXPERIENCE_LABELS[v],
+                  }))}
+                >
+                  <SelectTrigger id="experienceLevel" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EXPERIENCE_LEVELS.map((v) => (
+                      <SelectItem key={v} value={v}>
+                        {EXPERIENCE_LABELS[v]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
 
-      <Field
-        label="Target roles"
-        id="targetRoles"
-        error={errors.targetRoles?.message}
-        hint="Comma-separated, e.g. Frontend Developer, Data Analyst"
-      >
-        <Input id="targetRoles" {...register("targetRoles")} />
-      </Field>
+          <Field
+            label="Target roles"
+            id="targetRoles"
+            error={errors.targetRoles?.message}
+            hint="Comma-separated, e.g. Frontend Developer, Data Analyst"
+          >
+            <Input id="targetRoles" {...register("targetRoles")} />
+          </Field>
 
-      <Field
-        label="Skills"
-        id="skills"
-        error={errors.skills?.message}
-        hint="Comma-separated, e.g. TypeScript, React, SQL"
-      >
-        <Input id="skills" {...register("skills")} />
-      </Field>
+          <Field
+            label="Skills"
+            id="skills"
+            error={errors.skills?.message}
+            hint="Comma-separated, e.g. TypeScript, React, SQL"
+          >
+            <Input id="skills" {...register("skills")} />
+          </Field>
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Job types you want</legend>
-        <Controller
-          control={control}
-          name="desiredJobTypes"
-          render={({ field }) => (
-            <div className="flex flex-wrap gap-4">
-              {JOB_TYPES.map((type) => (
-                <label key={type} className="flex items-center gap-2 text-sm capitalize">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
-                    checked={field.value.includes(type)}
-                    onChange={(e) =>
-                      field.onChange(
-                        e.target.checked
-                          ? [...field.value, type]
-                          : field.value.filter((t) => t !== type),
-                      )
-                    }
-                  />
-                  {type.replace("-", " ")}
-                </label>
-              ))}
-            </div>
-          )}
-        />
-      </fieldset>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Job types you want</legend>
+            <Controller
+              control={control}
+              name="desiredJobTypes"
+              render={({ field }) => (
+                <div className="flex flex-wrap gap-4">
+                  {JOB_TYPES.map((type) => (
+                    <label
+                      key={type}
+                      className="flex items-center gap-2 text-sm capitalize"
+                    >
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={field.value.includes(type)}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.checked
+                              ? [...field.value, type]
+                              : field.value.filter((t) => t !== type),
+                          )
+                        }
+                      />
+                      {type.replace("-", " ")}
+                    </label>
+                  ))}
+                </div>
+              )}
+            />
+          </fieldset>
+        </>
+      )}
 
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Saving…" : mode === "onboarding" ? "Continue" : "Save changes"}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EXPERIENCE_LEVELS, JOB_TYPES } from "@/lib/constants";
+import { ROLES } from "@/lib/permissions";
 
 const tag = z.string().trim().min(1).max(60);
 
@@ -7,6 +8,7 @@ const tag = z.string().trim().min(1).max(60);
 export const updateMeSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
+    role: z.enum(ROLES),
     headline: z.string().trim().max(120),
     location: z.string().trim().max(100),
     targetRoles: z.array(tag).max(10),

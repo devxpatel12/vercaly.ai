@@ -8,7 +8,7 @@ import { GeneratePlanButton } from "@/components/features/skill-gaps/generate-pl
 import { RunMatchesButton } from "@/components/features/matches/run-matches-button";
 import { GAP_PLAN_SKILLS } from "@/lib/constants";
 import { skillGapQuerySchema } from "@/lib/validations/skill-gap";
-import { requireUser } from "@/server/lib/auth";
+import { requirePagePermission } from "@/server/lib/auth";
 import { skillGapService } from "@/server/services/skill-gap-service";
 
 export const metadata: Metadata = { title: "Skill gaps" };
@@ -18,7 +18,7 @@ export default async function SkillGapsPage({ searchParams }: PageProps<"/skill-
     Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
   );
   const { resumeId } = skillGapQuerySchema.safeParse(raw).data ?? {};
-  const { user } = await requireUser();
+  const { user } = await requirePagePermission("skill-gaps:view");
   const report = await skillGapService.get(user._id, resumeId);
   const planByKey = new Map(report.plan?.items.map((i) => [i.skill.toLowerCase(), i]));
 

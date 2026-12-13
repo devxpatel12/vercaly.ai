@@ -38,6 +38,8 @@ export function toJobDto(j: JobDoc, viewerId: Types.ObjectId): JobDto {
 
 export const jobService = {
   countActive: () => jobRepository.countActive(),
+  countActiveForOwner: (ownerId: Types.ObjectId) =>
+    jobRepository.countActiveForOwner(ownerId),
 
   async list(viewerId: Types.ObjectId, query: ListJobsQuery): Promise<JobListDto> {
     const { items, total } = await jobRepository.search(viewerId, query);

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
+import type { Role } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./app-sidebar";
 import { Logo } from "./logo";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children, role }: { children: React.ReactNode; role: Role }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -31,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
       >
         <AppSidebar
+          role={role}
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed((c) => !c)}
           onNavigate={() => setMobileOpen(false)}

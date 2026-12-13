@@ -7,6 +7,7 @@ import {
 import type { UserDoc } from "@/server/db/models/user";
 import type { UpdateMeInput } from "@/lib/validations/profile";
 import { AppError } from "@/server/lib/errors";
+import { roleOf, type Role } from "@/lib/permissions";
 import { jobService } from "@/server/services/job-service";
 import { resumeService } from "@/server/services/resume-service";
 
@@ -23,6 +24,7 @@ export type UserDto = {
     desiredJobTypes: string[];
     skills: string[];
   };
+  role: Role;
   plan: string;
   onboardingCompleted: boolean;
 };
@@ -41,6 +43,7 @@ export function toUserDto(u: UserDoc): UserDto {
       desiredJobTypes: u.profile?.desiredJobTypes ?? [],
       skills: u.profile?.skills ?? [],
     },
+    role: roleOf(u),
     plan: u.plan ?? "free",
     onboardingCompleted: u.onboardingCompleted ?? false,
   };
@@ -88,6 +91,7 @@ export const userService = {
   async updateProfile(clerkId: string, input: UpdateMeInput): Promise<UserDoc> {
     const set: Record<string, unknown> = {};
     if (input.name !== undefined) set.name = input.name;
+    if (input.role !== undefined) set.role = input.role;
     for (const key of [
       "headline",
       "location",

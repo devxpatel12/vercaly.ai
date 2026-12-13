@@ -9,7 +9,7 @@ import { RunMatchesButton } from "@/components/features/matches/run-matches-butt
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { listMatchesQuerySchema } from "@/lib/validations/match";
-import { requireUser } from "@/server/lib/auth";
+import { requirePagePermission } from "@/server/lib/auth";
 import { matchService } from "@/server/services/match-service";
 
 export const metadata: Metadata = { title: "Matches" };
@@ -20,7 +20,7 @@ export default async function MatchesPage({ searchParams }: PageProps<"/matches"
   );
   const query =
     listMatchesQuerySchema.safeParse(raw).data ?? listMatchesQuerySchema.parse({});
-  const { user } = await requireUser();
+  const { user } = await requirePagePermission("matches:view");
   const list = await matchService.list(user._id, query);
 
   const href = (over: { saved?: boolean; page?: number }) => {

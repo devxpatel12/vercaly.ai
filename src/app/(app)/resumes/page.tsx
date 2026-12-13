@@ -7,14 +7,14 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ResumeList } from "@/components/features/resumes/resume-list";
 import { UploadResume } from "@/components/features/resumes/upload-resume";
 import { MAX_RESUMES_PER_USER } from "@/lib/constants";
-import { requireUser } from "@/server/lib/auth";
+import { requirePagePermission } from "@/server/lib/auth";
 import { analysisService } from "@/server/services/analysis-service";
 import { resumeService } from "@/server/services/resume-service";
 
 export const metadata: Metadata = { title: "My Resumes" };
 
 export default async function ResumesPage() {
-  const { user } = await requireUser();
+  const { user } = await requirePagePermission("resumes:manage");
   const resumes = await resumeService.list(user._id);
   const scores = await analysisService.latestScores(
     user._id,
