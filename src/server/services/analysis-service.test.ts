@@ -148,7 +148,9 @@ describe("analysisService", () => {
   });
 
   it("is race-safe: concurrent starts create one analysis and consume one unit", async () => {
-    const { user, resumeId } = await seed("alice");
+    // Pro: the quota must be larger than the number of racers, or a racer can be refused
+    // for quota before the losers' refunds land, which would make this timing-dependent.
+    const { user, resumeId } = await seed("alice", "pro");
     const results = await Promise.all(
       [1, 2, 3, 4].map(() => analysisService.start(user, resumeId)),
     );
