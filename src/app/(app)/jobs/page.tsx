@@ -91,98 +91,99 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
           </div>
         )}
 
-        <JobFilters query={query} />
-
-        {list.items.length === 0 ? (
-          filtered ? (
-            <EmptyState
-              icon={SearchX}
-              title="No jobs match these filters"
-              description="Try a broader search or remove a filter."
-              action={
-                <Link
-                  href={query.mine ? "/jobs?mine=1" : "/jobs"}
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  Clear filters
-                </Link>
-              }
-            />
-          ) : query.mine ? (
-            <EmptyState
-              icon={BriefcaseBusiness}
-              title="You haven't posted any jobs"
-              description="Post a role and it will be visible to other Vercaly users."
-              action={
-                <Link href="/jobs/new" className={buttonVariants()}>
-                  Post a job
-                </Link>
-              }
-            />
+        {/* Keyed by the active filters so back/forward navigation resets the inputs. */}
+        <JobFilters key={hrefFor(query, {})} query={query}>
+          {list.items.length === 0 ? (
+            filtered ? (
+              <EmptyState
+                icon={SearchX}
+                title="No jobs match these filters"
+                description="Try a broader search or remove a filter."
+                action={
+                  <Link
+                    href={query.mine ? "/jobs?mine=1" : "/jobs"}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    Clear filters
+                  </Link>
+                }
+              />
+            ) : query.mine ? (
+              <EmptyState
+                icon={BriefcaseBusiness}
+                title="You haven't posted any jobs"
+                description="Post a role and it will be visible to other Vercaly users."
+                action={
+                  <Link href="/jobs/new" className={buttonVariants()}>
+                    Post a job
+                  </Link>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={BriefcaseBusiness}
+                title="No jobs yet"
+                description="Be the first to post a job."
+              />
+            )
           ) : (
-            <EmptyState
-              icon={BriefcaseBusiness}
-              title="No jobs yet"
-              description="Be the first to post a job."
-            />
-          )
-        ) : (
-          <>
-            <ul className="space-y-4">
-              {list.items.map((job) => (
-                <JobCard key={job.id} job={job} />
-              ))}
-            </ul>
-            {list.pageCount > 1 && (
-              <nav
-                aria-label="Pagination"
-                className="flex items-center justify-between border-t pt-4"
-              >
-                <p className="text-sm font-medium">
-                  Page {list.page} of {list.pageCount}
-                </p>
-                <div className="flex gap-3">
-                  {list.page > 1 ? (
-                    <Link
-                      href={hrefFor(query, { page: list.page - 1 })}
-                      className={buttonVariants({ variant: "outline" })}
-                    >
-                      Previous
-                    </Link>
-                  ) : (
-                    <span
-                      className={cn(
-                        buttonVariants({ variant: "outline" }),
-                        "pointer-events-none opacity-50",
-                      )}
-                      aria-disabled="true"
-                    >
-                      Previous
-                    </span>
-                  )}
-                  {list.page < list.pageCount ? (
-                    <Link
-                      href={hrefFor(query, { page: list.page + 1 })}
-                      className={buttonVariants({ variant: "outline" })}
-                    >
-                      Next
-                    </Link>
-                  ) : (
-                    <span
-                      className={cn(
-                        buttonVariants({ variant: "outline" }),
-                        "pointer-events-none opacity-50",
-                      )}
-                      aria-disabled="true"
-                    >
-                      Next
-                    </span>
-                  )}
-                </div>
-              </nav>
-            )}
-          </>
-        )}
+            <>
+              <ul className="space-y-4">
+                {list.items.map((job) => (
+                  <JobCard key={job.id} job={job} />
+                ))}
+              </ul>
+              {list.pageCount > 1 && (
+                <nav
+                  aria-label="Pagination"
+                  className="flex items-center justify-between border-t pt-4"
+                >
+                  <p className="text-sm font-medium">
+                    Page {list.page} of {list.pageCount}
+                  </p>
+                  <div className="flex gap-3">
+                    {list.page > 1 ? (
+                      <Link
+                        href={hrefFor(query, { page: list.page - 1 })}
+                        className={buttonVariants({ variant: "outline" })}
+                      >
+                        Previous
+                      </Link>
+                    ) : (
+                      <span
+                        className={cn(
+                          buttonVariants({ variant: "outline" }),
+                          "pointer-events-none opacity-50",
+                        )}
+                        aria-disabled="true"
+                      >
+                        Previous
+                      </span>
+                    )}
+                    {list.page < list.pageCount ? (
+                      <Link
+                        href={hrefFor(query, { page: list.page + 1 })}
+                        className={buttonVariants({ variant: "outline" })}
+                      >
+                        Next
+                      </Link>
+                    ) : (
+                      <span
+                        className={cn(
+                          buttonVariants({ variant: "outline" }),
+                          "pointer-events-none opacity-50",
+                        )}
+                        aria-disabled="true"
+                      >
+                        Next
+                      </span>
+                    )}
+                  </div>
+                </nav>
+              )}
+            </>
+          )}
+        </JobFilters>
       </Panel>
     </>
   );

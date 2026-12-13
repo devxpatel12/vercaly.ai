@@ -27,6 +27,15 @@ describe("permissions", () => {
   });
 });
 
+describe("can with a missing role", () => {
+  it("falls back to the default role instead of throwing", () => {
+    // @ts-expect-error simulating stale/undefined data at runtime
+    expect(can(undefined, "resumes:manage")).toBe(true);
+    // @ts-expect-error simulating stale/undefined data at runtime
+    expect(can(undefined, "jobs:post")).toBe(false);
+  });
+});
+
 describe("roleOf", () => {
   it("defaults to job_seeker for users created before roles existed or with a bad value", () => {
     expect(roleOf({})).toBe("job_seeker");

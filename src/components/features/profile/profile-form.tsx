@@ -9,13 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { OptionCombobox } from "@/components/shared/option-combobox";
 import { ErrorState } from "@/components/shared/error-state";
 import {
   EXPERIENCE_LABELS,
@@ -177,25 +171,16 @@ export function ProfileForm({ user, mode }: Props) {
               control={control}
               name="experienceLevel"
               render={({ field }) => (
-                <Select
+                <OptionCombobox
+                  id="experienceLevel"
+                  name={field.name}
                   value={field.value}
-                  onValueChange={(v) => v && field.onChange(v)}
-                  items={EXPERIENCE_LEVELS.map((v) => ({
+                  onValueChange={field.onChange}
+                  options={EXPERIENCE_LEVELS.map((v) => ({
                     value: v,
                     label: EXPERIENCE_LABELS[v],
                   }))}
-                >
-                  <SelectTrigger id="experienceLevel" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EXPERIENCE_LEVELS.map((v) => (
-                      <SelectItem key={v} value={v}>
-                        {EXPERIENCE_LABELS[v]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
               )}
             />
           </Field>

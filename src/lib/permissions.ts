@@ -45,5 +45,6 @@ export function roleOf(user?: { role?: string | null } | null): Role {
     : DEFAULT_ROLE;
 }
 
+/** An unknown/missing role (stale client data, legacy user) is treated as the default role, never a crash. */
 export const can = (role: Role, permission: Permission): boolean =>
-  ROLE_PERMISSIONS[role].includes(permission);
+  (ROLE_PERMISSIONS[role] ?? ROLE_PERMISSIONS[DEFAULT_ROLE]).includes(permission);

@@ -11,13 +11,7 @@ import { ErrorState } from "@/components/shared/error-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { OptionCombobox } from "@/components/shared/option-combobox";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CURRENCIES,
@@ -176,22 +170,16 @@ export function JobForm({ job }: { job?: JobDto }) {
             control={control}
             name="workMode"
             render={({ field }) => (
-              <Select
+              <OptionCombobox
+                id="workMode"
+                name={field.name}
                 value={field.value}
-                onValueChange={(v) => v && field.onChange(v)}
-                items={WORK_MODES.map((m) => ({ value: m, label: WORK_MODE_LABELS[m] }))}
-              >
-                <SelectTrigger id="workMode" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {WORK_MODES.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {WORK_MODE_LABELS[m]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onValueChange={field.onChange}
+                options={WORK_MODES.map((m) => ({
+                  value: m,
+                  label: WORK_MODE_LABELS[m],
+                }))}
+              />
             )}
           />
         </Field>
@@ -200,22 +188,13 @@ export function JobForm({ job }: { job?: JobDto }) {
             control={control}
             name="type"
             render={({ field }) => (
-              <Select
+              <OptionCombobox
+                id="type"
+                name={field.name}
                 value={field.value}
-                onValueChange={(v) => v && field.onChange(v)}
-                items={JOB_TYPES.map((t) => ({ value: t, label: JOB_TYPE_LABELS[t] }))}
-              >
-                <SelectTrigger id="type" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {JOB_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {JOB_TYPE_LABELS[t]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onValueChange={field.onChange}
+                options={JOB_TYPES.map((t) => ({ value: t, label: JOB_TYPE_LABELS[t] }))}
+              />
             )}
           />
         </Field>
@@ -246,22 +225,13 @@ export function JobForm({ job }: { job?: JobDto }) {
             control={control}
             name="currency"
             render={({ field }) => (
-              <Select
+              <OptionCombobox
+                id="currency"
+                name={field.name}
                 value={field.value}
-                onValueChange={(v) => v && field.onChange(v)}
-                items={CURRENCIES.map((c) => ({ value: c, label: c }))}
-              >
-                <SelectTrigger id="currency" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onValueChange={field.onChange}
+                options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+              />
             )}
           />
         </Field>
